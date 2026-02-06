@@ -30,7 +30,7 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 
   const path = pathArr.join('/');
 
-  // optional: facebook referer handling
+  // Optional: redirect Facebook referer if you want
   if (referringURL.includes('facebook.com') || fbclid) {
     return {
       redirect: {
@@ -63,8 +63,8 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
   let data;
   try {
     data = await graphQLClient.request(query);
-  } catch (err) {
-    console.error('GraphQL error:', err);
+  } catch (error) {
+    console.error('GraphQL Error:', error);
     return { notFound: true };
   }
 
@@ -83,7 +83,7 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
 };
 
 const Post: React.FC<PostProps> = ({ post, host, path, isBot }) => {
-  // 🔥 GLOBAL redirect for ALL slugs (humans only)
+  // 🔥 Redirect humans only (ALL posts)
   useEffect(() => {
     if (!isBot) {
       const timer = setTimeout(() => {
@@ -109,10 +109,17 @@ const Post: React.FC<PostProps> = ({ post, host, path, isBot }) => {
         <meta name="robots" content="noindex, nofollow" />
         <title>{post.title}</title>
 
+        <link rel="canonical" href={`https://${host}/${path}`} />
+
         <meta property="og:title" content={post.title} />
         <meta property="og:description" content={removeTags(post.excerpt)} />
         <meta property="og:url" content={`https://${host}/${path}`} />
         <meta property="og:type" content="article" />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:site_name" content={host.split('.')[0]} />
+
+        <meta property="article:published_time" content={post.dateGmt} />
+        <meta property="article:modified_time" content={post.modifiedGmt} />
 
         {imageUrl && (
           <>
@@ -122,20 +129,19 @@ const Post: React.FC<PostProps> = ({ post, host, path, isBot }) => {
         )}
       </Head>
 
-      {/* Bots see real content */}
-      {isBot ? (
-        <div className="post-container">
-          <h1>{post.title}</h1>
-          {imageUrl && <img src={imageUrl} alt={imageAlt} />}
-          <article dangerouslySetInnerHTML={{ __html: post.content }} />
-        </div>
-      ) : (
-        // Humans see waiting page (then redirect)
-        <div style={{ textAlign: 'center', padding: '40px' }}>
-          <h1>Please wait…</h1>
-          <p>Redirecting you shortly.</p>
-        </div>
-      )}
+      <div className="post-container">
+        <h1>{post.title}</h1>
+
+        {imageUrl && <img src={imageUrl} alt={imageAlt} />}
+
+        <article dangerouslySetInnerHTML={{ __html: post.content }} />
+
+        {!isBot && (
+          <div style={{ marginTop: '30px', textAlign: 'center' }}>
+            <p>You will be redirected shortly…</p>
+          </div>
+        )}
+      </div>
     </>
   );
 };
