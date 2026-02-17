@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import Head from 'next/head';
 import { GetServerSideProps } from 'next';
 import { GraphQLClient, gql } from 'graphql-request';
@@ -15,8 +15,6 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
   const graphQLClient = new GraphQLClient(endpoint);
 
   const userAgent = ctx.req.headers['user-agent'] || '';
-  const referringURL = ctx.req.headers?.referer || '';
-  const fbclid = ctx.query.fbclid;
 
   const botRegex =
     /facebookexternalhit|Facebot|Twitterbot|Slackbot|LinkedInBot|Googlebot|bingbot|DuckDuckBot|crawler|spider|bot/i;
@@ -29,16 +27,6 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
   }
 
   const path = pathArr.join('/');
-
-  // Optional: redirect Facebook referer if you want
-  if (referringURL.includes('facebook.com') || fbclid) {
-    return {
-      redirect: {
-        permanent: false,
-        destination: '',
-      },
-    };
-  }
 
   const query = gql`
     {
@@ -82,19 +70,7 @@ export const getServerSideProps: GetServerSideProps = async (ctx) => {
   };
 };
 
-const Post: React.FC<PostProps> = ({ post, host, path, isBot }) => {
-  // 🔥 Redirect humans only (ALL posts)
-  useEffect(() => {
-    if (!isBot) {
-      const timer = setTimeout(() => {
-        window.location.href =
-          'https://absolutionthornleader.com/pw4818wk?key=dad5c6bf0860086f7b9ae3d84c3aaf12';
-      }, 4000);
-
-      return () => clearTimeout(timer);
-    }
-  }, [isBot]);
-
+const Post: React.FC<PostProps> = ({ post, host, path }) => {
   const imageUrl = post?.featuredImage?.node?.sourceUrl || null;
   const imageAlt = post?.featuredImage?.node?.altText || post?.title;
 
@@ -135,12 +111,6 @@ const Post: React.FC<PostProps> = ({ post, host, path, isBot }) => {
         {imageUrl && <img src={imageUrl} alt={imageAlt} />}
 
         <article dangerouslySetInnerHTML={{ __html: post.content }} />
-
-        {!isBot && (
-          <div style={{ marginTop: '30px', textAlign: 'center' }}>
-            <p>You will be redirected shortly…</p>
-          </div>
-        )}
       </div>
     </>
   );
